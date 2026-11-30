@@ -1,11 +1,20 @@
 {
   "name": "sbdops-mcp",
-  "version": "1.0.0",
-  "description": "Talk to the SBD Build board from Claude Code. Read the queue, answer dates, mark work done, read Ignacio's answers, and file the end of day report without leaving the terminal.",
+  "version": "1.2.0",
+  "description": "Talk to the SBD OPS board from Claude Code, on all five boards (WIP, PSOP, OTIS, Blue Ops, David OG). Read the queue, answer dates, mark work done, read Ignacio's answers, and file the end of day report per board without leaving the terminal.",
   "type": "module",
-  "bin": { "sbdops-mcp": "./server.js" },
+  "bin": {
+    "sbdops-mcp": "./server.js"
+  },
   "main": "./server.js",
-  "engines": { "node": ">=18" },
-  "dependencies": { "@modelcontextprotocol/sdk": "^1.0.0" },
-  "files": ["server.js", "README.md"]
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0"
+  },
+  "files": [
+    "server.js",
+    "README.md"
+  ]
 }

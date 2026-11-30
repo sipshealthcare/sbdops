@@ -4,6 +4,26 @@ An MCP server that puts the `/build` board inside your terminal. Read the queue,
 dates, mark work done, read Ignacio's answers and file the end of day report without
 opening a browser or writing a status update by hand.
 
+Version 1.2.0 covers all five boards on the one record:
+
+| Program | Board | New item numbers |
+|---|---|---|
+| `belt` | WIP (Belt) | under 1000 |
+| `psop` | PSOP | 1001 to 1999 |
+| `otis` | OTIS | 2001 to 2999 (rows moved on 19 Nov keep 239 to 281) |
+| `blueops` | Blue Ops | 3001 to 3999 (rows moved on 19 Nov keep 226 to 238) |
+| `david` | David OG | 4001 to 4999 (rows moved on 19 Nov keep their numbers) |
+
+## Upgrading from 1.1.0 (the zip)
+
+1.1.0 was handed over as a zip and never lived in this repo. Replace it with this folder:
+pull the repo, run `npm install` in `mcp/`, then remove the old server and add this one
+with the command below. Your `SBD_WHO` and `SBD_PROGRAM` settings carry over as they were.
+
+```bash
+claude mcp remove sbd-build
+```
+
 ## Install
 
 Node 18 or newer. From the repo root:
@@ -26,6 +46,10 @@ Sriman runs the same command with his own name. Nothing else needs configuring: 
 project URL and the publishable key are already in the server, exactly as they are in
 the page source.
 
+To make a different board your default, add `--env SBD_PROGRAM="otis"` (or `psop`,
+`blueops`, `david`). Without it the default is the WIP board. Either way, every tool
+takes a `program` to work on another board for one call, so one install covers all five.
+
 Check it came up:
 
 ```bash
@@ -39,10 +63,14 @@ sbd_status
 ```
 
 It returns everything that is out of date or waiting on you in one shot: items past
-their agreed date, proposed dates that need an answer, whether the sprint tracker
-spreadsheet is behind, whether an end of day report is missing, and how many of
-Ignacio's answers are unread. If `all_current` comes back true, the board matches the
-work and there is nothing to clear.
+their agreed date, proposed dates that need an answer, whether an end of day report is
+missing, how many of Ignacio's answers are unread, and on the WIP board whether the
+sprint tracker spreadsheet is behind. If `all_current` comes back true, the board
+matches the work and there is nothing to clear.
+
+`sbd_status program=all` does the same for every board at once, broken out per board.
+A missing EOD is only flagged on a board the team is actively building (one with an EOD
+filed or a date agreed), so a board nobody has started does not nag every day.
 
 ## The tools
 
@@ -50,14 +78,21 @@ work and there is nothing to clear.
 
 | Tool | What it gives you |
 |---|---|
-| `sbd_status` | Everything out of date or waiting on you. Start here. |
-| `sbd_queue` | Open work in board order. `overdue_only` narrows it. |
-| `sbd_item` | One item in full, with its note and how to check it. |
+| `sbd_programs` | The five boards, their number series, and open, overdue and date counts on each. |
+| `sbd_status` | Everything out of date or waiting on you. Start here. Takes `all`. |
+| `sbd_queue` | Open work in board order. `overdue_only` narrows it. Takes `all`. |
+| `sbd_item` | One item in full on any board, with its note, how to check it and its history. |
 | `sbd_dates_to_answer` | Dates Ignacio proposed that still need a yes or a different date. |
 | `sbd_answers` | Ignacio's decisions with his reasoning, and whether each is read. |
-| `sbd_brief` | The morning brief in full. |
+| `sbd_brief` | The morning brief for a board in full, plus anything he added after it. |
+| `sbd_feature_briefs` | The long read for one feature. Lists them, or one in full by id. |
 | `sbd_specs` | Which items carry a detail write-up. |
 | `sbd_spec` | One write-up in full, as markdown. |
+| `sbd_releases` | Releases already recorded, so the same one is not recorded twice. |
+
+Every reading tool takes `program`. Tools that act on an item by number
+(`sbd_item`, `sbd_confirm_date`, `sbd_counter_date`, `sbd_mark_done`, `sbd_ask_ignacio`)
+work on any board, because item numbers are unique across the record.
 
 **Dates**
 
@@ -91,6 +126,14 @@ slip gets reported instead of going quiet, and it is never treated as a failure.
 `sbd_post_eod` takes what was completed, what was verified, what is still in flight with
 expected dates, and anything blocked on Ignacio. What goes under `needs_ignacio` becomes
 a decision on his board rather than a line he might skim past.
+
+One EOD per board per day. If the day's work touched OTIS and PSOP, file one with
+`program=otis` and one with `program=psop`. Filing again for the same board and day
+replaces that day's report. `sbd_post_release` is per board the same way, and its
+outcome is `live` (the default) or `rolled-back`.
+
+The sprint tracker spreadsheet is the WIP board's ledger only. The other boards have no
+sheet; the board is their record.
 
 ## Items that carry a write-up
 
@@ -132,6 +175,7 @@ database, which is read only from the ops side and stays that way.
 | Variable | Default | For |
 |---|---|---|
 | `SBD_WHO` | none | Your name on confirmations, questions, EODs. Set it. |
+| `SBD_PROGRAM` | `belt` | The board a call uses when it does not name one: `belt`, `psop`, `otis`, `blueops` or `david`. |
 | `SBD_URL` | the SBD OPS project URL | Only if the project ever moves. |
 | `SBD_KEY` | the publishable key | Only if the key is ever rotated. |
 
