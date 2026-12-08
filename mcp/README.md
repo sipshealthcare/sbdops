@@ -42,7 +42,7 @@ claude mcp add sbd-build \
   -- node /absolute/path/to/sbdops/mcp/server.js
 ```
 
-Sriman runs the same command with his own name. Nothing else needs configuring: the
+Sriman and Asif each run the same command with their own name. Nothing else needs configuring: the
 project URL and the publishable key are already in the server, exactly as they are in
 the page source.
 
