@@ -313,7 +313,7 @@ body{background:#070d1f}
         <div class="top-t" id="ttl">Live</div>
         <div class="stamp" id="stamp"></div>
         <div class="prog" id="prog" role="tablist" aria-label="Program">
-          <button data-prog="belt" role="tab">Belt</button><button data-prog="psop" role="tab">PSOP</button><button data-prog="otis" role="tab">OTIS</button><button data-prog="blueops" role="tab">Blue Ops</button><button data-prog="david" role="tab">David</button></div>
+          <button data-prog="all" role="tab">Overall</button><button data-prog="belt" role="tab">Belt</button><button data-prog="psop" role="tab">PSOP</button><button data-prog="otis" role="tab">OTIS</button><button data-prog="blueops" role="tab">Blue Ops</button><button data-prog="david" role="tab">David</button></div>
         <button class="btn" id="refresh" style="margin-left:14px">Refresh</button>
       </div>
       <div class="srchwrap"><input class="srch" id="search"
@@ -340,12 +340,14 @@ const DL=d=>d?new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'long'
 const today=()=>new Date().toISOString().slice(0,10);
 const days=d=>Math.round((new Date(d+'T12:00:00')-new Date(today()+'T12:00:00'))/86400000);
 
-const PROGS={belt:{label:'Belt',name:'SBD Belt'},psop:{label:'PSOP',name:'PSOP'},
+const PROGS={all:{label:'Overall',name:'All products'},belt:{label:'Belt',name:'SBD Belt'},psop:{label:'PSOP',name:'PSOP'},
   otis:{label:'OTIS',name:'OTIS'},blueops:{label:'Blue Ops',name:'Blue Ops'},david:{label:'David',name:'David OG'}};
 const PKEY='sbd_program';
-let PROG='belt'; try{ const _s=localStorage.getItem(PKEY); if(_s&&PROGS[_s]) PROG=_s; }catch(_){}
+/* The dashboard always opens on Overall, every product combined, so a leader never
+   lands on one product's numbers by accident. A shared link (?p=otis) still opens that product. */
+let PROG='all';
 function drawProg(){ document.querySelectorAll('#prog button').forEach(b=>b.classList.toggle('on',b.dataset.prog===PROG)); }
-function setProg(p){ if(!PROGS[p]||p===PROG) return; PROG=p; try{ localStorage.setItem(PKEY,p); }catch(_){}
+function setProg(p){ if(!PROGS[p]||p===PROG) return; PROG=p;
   progURL(p); drawProg(); drawNav(); go(true); }
 document.addEventListener('click',e=>{ const b=e.target.closest('#prog button'); if(b) setProg(b.dataset.prog); });
 document.addEventListener('click',e=>{ const a=e.target.closest('.ni-prog'); if(!a) return;
@@ -353,8 +355,8 @@ document.addEventListener('click',e=>{ const a=e.target.closest('.ni-prog'); if(
   e.preventDefault(); setProg(a.dataset.prog); });
 /* The menu item is a real link, so it can be copied, shared or opened in a new tab. */
 function progHref(p){ try{ const u=new URL(location.href);
-  if(p==='belt') u.searchParams.delete('p'); else u.searchParams.set('p',p);
-  u.searchParams.delete('program'); return u.pathname+(u.search||''); }catch(_){ return p==='belt'?'?':'?p='+p; } }
+  if(p==='all') u.searchParams.delete('p'); else u.searchParams.set('p',p);
+  u.searchParams.delete('program'); return u.pathname+(u.search||''); }catch(_){ return p==='all'?'?':'?p='+p; } }
 
 /* A link can open this page straight on a program: /tracker?p=psop. The link wins over
    what this browser last looked at, and switching updates the address so the page you
@@ -362,14 +364,14 @@ function progHref(p){ try{ const u=new URL(location.href);
 try{ const _p=(new URLSearchParams(location.search).get('p')||new URLSearchParams(location.search).get('program')||'').toLowerCase();
      if(_p&&PROGS[_p]) PROG=_p; }catch(_){}
 function progURL(p){ try{ const u=new URL(location.href);
-  if(p==='belt') u.searchParams.delete('p'); else u.searchParams.set('p',p);
+  if(p==='all') u.searchParams.delete('p'); else u.searchParams.set('p',p);
   u.searchParams.delete('program'); history.replaceState(null,'',u.pathname+(u.search||'')+u.hash); }catch(_){}
 }
 
 let ROWS=[];
 async function load(){
   drawProg();
-  const r=await fetch(`${SB_URL}/rest/v1/v_public_tracker?select=*&program=eq.${PROG}`,
+  const r=await fetch(`${SB_URL}/rest/v1/v_public_tracker?select=*${PROG==='all'?'':'&program=eq.'+PROG}`,
     {cache:'no-store',headers:{apikey:SB_KEY,Authorization:`Bearer ${SB_KEY}`}});
   if(!r.ok) throw new Error('Could not reach the record just now.');
   ROWS=await r.json();
@@ -407,7 +409,7 @@ function item(t){
   return `<div class="it">
     <div class="it-h"><div class="it-t">${esc(head)}</div>
       <div>${P(tone(t.status),label(t.status))}</div></div>
-    <div class="it-ref"><span class="hash">#${t.number}</span>${t.summary?' &middot; '+esc(t.title):''}</div>
+    <div class="it-ref">${PROG==='all'&&PROGS[t.program]?`<span class="hash">${PROGS[t.program].label}</span> &middot; `:''}<span class="hash">#${t.number}</span>${t.summary?' &middot; '+esc(t.title):''}</div>
     ${whenBlock(t)}
     ${t.confirmed_by?`<div class="proof"><span class="proof-l">How it was confirmed</span>${esc(t.confirmed_by)}</div>`:''}
   </div>`;
